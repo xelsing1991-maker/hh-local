@@ -1,0 +1,31 @@
+# Личные данные, исходные тексты вакансий и экспорт отчётов
+*.json
+!manifest.json
+*.html
+!index.html
+*.txt
+*.csv
+*.jsonl
+*.xlsx
+*.pdf
+*.db
+*.sqlite*
+*.log
+*.local.*
+.env
+.env.*
+private/
+profiles/
+reports/
+history/
+
+# Локальная среда и архивы
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.bak
+*.zip
+*.crx
+*.pem

@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
+  "name": "Вектор — вакансии hh.ru и Ollama",
+  "description": "Поиск вакансий hh.ru по цели, последовательный разбор через локальную Ollama и письма к подходящим вакансиям.",
+  "version": "1.4.0",
+  "permissions": ["storage", "contextMenus", "sidePanel", "scripting", "power"],
+  "host_permissions": ["http://127.0.0.1/*", "https://*.hh.ru/*"],
+  "background": { "service_worker": "worker.js" },
+  "side_panel": { "default_path": "index.html" },
+  "action": { "default_title": "Вектор — показать разбор в боковой панели" },
+  "icons": { "16": "16.png", "48": "48.png", "128": "128.png" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:11434; base-uri 'none'"
+  }
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вектор · IT-вакансии</title>
+<link rel="icon" href="48.png"><link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head><body>
+<header><div class="wrap row">
+  <img src="48.png" width="36" height="36" alt=""><b class="brand">Вектор</b><span class="byline">IT-вакансии</span>
+  <span class="grow"></span><button id="model" class="quiet"><i></i><span id="modelName">Ollama</span></button>
+  <button id="settings"><svg viewBox="0 0 24 24"><path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>Настройки</button>
+</div></header>
+<main class="wrap">
+<section class="workbench" id="workbench">
+ <div class="goals">
+  <div class="row flow"><h1>Подбор вакансий</h1><span class="grow"></span><button class="link" id="employers">Исключения</button><button class="link" id="history">История и отчёты</button></div>
+  <div class="row flow choose"><label for="intent">Какую работу вы ищете?</label><span class="grow"></span>
+    <select id="preset" aria-label="Шаблон поиска"></select>
+  </div>
+  <textarea id="intent" rows="3" maxlength="1600" placeholder="Например, системный администратор Linux или сетевой инженер VPN. Удалённо от 140 000 ₽ на руки, без ночных смен."></textarea>
+  <div class="row flow">
+    <button class="primary" id="prepare">1 · Подготовить с 9B</button>
+    <button id="criteria">2 · Проверить план</button>
+    <button id="resetPlan" class="link" hidden>Вернуть прежний план</button><span class="grow"></span><small id="approval" role="status"></small>
+  </div>
+ </div>
+ <div class="launch">
+  <div class="row"><h3>Параметры запуска</h3><span class="grow"></span><button class="link" id="edit">Изменить</button></div>
+  <p id="criteriaNote"></p>
+  <div class="row flow runline"><label for="amount">Лимит <input id="amount" type="number" min="1" max="1000" step="1" value="20" required></label>
+   <button id="nightPreset" type="button" class="link">На ночь · 1000</button>
+  </div>
+  <div class="row flow"><label for="skipDays">Не повторять</label><select id="skipDays" aria-label="Период исключения повторов"><option value="1">24 часа</option><option value="3">3 дня</option><option value="7" selected>7 дней</option><option value="14">14 дней</option><option value="30">30 дней</option><option value="90">90 дней</option></select></div>
+  <label id="awakeLabel" hidden><input type="checkbox" id="stayAwake">Не давать ПК заснуть во время поиска</label>
+  <button class="primary" id="discover" hidden>3 · Запустить поиск</button>
+  <button id="localRun" hidden>3 · Загрузить тексты для анализа</button>
+  <small id="dayQuota"></small><small id="launchHint"></small>
+ </div>
+</section>
+<section id="monitor" hidden>
+ <div class="row flow"><div class="grow"><h2 id="runTitle"></h2><small id="runStamp"></small></div>
+  <button id="openReport">Отчёт</button><button id="resume" class="primary" hidden>Продолжить</button><button id="finishRun" hidden>Завершить</button><button id="pauseRun" hidden>Пауза</button></div>
+ <progress id="meter" value="0" max="1000"></progress>
+ <div id="runNumbers" class="totals"></div>
+ <small id="runTiming"></small><p id="runStatus" role="status"></p><a id="runLink" target="_blank" rel="noopener noreferrer"></a>
+</section>
+<section id="live" hidden>
+  <div class="row"><label><input id="follow" type="checkbox">Авторазбор при открытии</label><span class="grow"></span><button id="library" class="link" aria-expanded="false">Подборка</button></div>
+  <div class="row"><button id="readTab" class="primary">Текущая вакансия</button><button id="batch">Открытые вкладки</button></div>
+  <small id="liveNote" role="status"></small>
+  <small class="rules"><a target="_blank" rel="noopener noreferrer" href="https://hh.ru/account/agreement">Пп. 8.6–8.7 HH</a> запрещают автоматический сбор и анализ плагинами. При проверке доступа поиск остановится.</small>
+</section>
+<section class="search">
+ <p id="query" hidden></p>
+ <div class="row flow">
+   <button id="online" class="primary"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M7 20h10"/></svg>Удалённо по России</button>
+   <button id="local" class="primary"><svg viewBox="0 0 24 24"><path d="M19.5 10c0 5-7.5 11-7.5 11S4.5 15 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="place"></span></button>
+   <span class="grow"></span>
+   <button id="add"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>Вставить вакансию</button>
+ </div>
+ <div class="note" id="help">Откройте вакансию на hh.ru, скопируйте условия и описание и нажмите «Вставить вакансию».</div>
+</section>
+<div class="row" id="progress" hidden><span class="spinner"></span><span id="status"></span><span class="grow"></span><button id="stop">Остановить</button></div>
+<div role="alert" id="alert" hidden><span></span><button class="quiet" aria-label="Закрыть">×</button></div>
+<div class="board">
+ <aside>
+   <div class="filters">
+    <div class="row"><h2>Вакансии <span id="count"></span></h2><span class="grow"></span>
+    <select aria-label="Сортировка" id="sort"><option value="score">По баллу</option><option value="date">Сначала новые</option></select></div>
+    <div class="row"><select id="filter" aria-label="Результат"><option value="matches" hidden>Из автопоиска</option><option value="all" selected>Все активные</option><option value="match">Подходящие</option><option value="review">Уточнить</option><option value="fit">Оба статуса</option><option value="saved">Избранное</option><option value="applied">Отклики</option><option value="hidden">Скрытые</option><option value="excluded">Исключённые компании</option></select>
+    <select id="type" aria-label="Формат"><option value="">Все форматы</option><option>Удалённо</option><option>На месте</option><option>Гибрид</option><option>Выезды</option><option>Неясно</option></select></div>
+   </div>
+   <div id="list"></div><button id="moreRows" class="link" hidden>Показать ещё</button>
+   <footer><small>Письма сохраняются на этом устройстве. Отправка на hh.ru вручную.</small></footer>
+ </aside>
+ <article id="detail"></article>
+</div>
+</main>
+<dialog id="prefs"><form id="config" novalidate>
+ <div class="row flow"><h2 id="planTitle">План поиска</h2><span class="grow"></span>
+   <button type="button" class="link" id="wideEditor" hidden>На всю вкладку ↗</button>
+   <button type="button" class="close quiet" aria-label="Закрыть">×</button></div>
+ <nav id="sections" aria-label="Настройки">
+   <button type="button" data-tab="search">Запрос</button>
+   <button type="button" data-tab="conditions">Фильтры</button>
+   <button type="button" data-tab="profile">Мой профиль</button>
+   <button type="button" data-tab="ollama">Письмо и модель</button>
+ </nav>
+ <div id="draftSummary"></div>
+ <section data-section="search">
+   <label>Моя задача<textarea id="goal" rows="3" maxlength="1600" required></textarea></label>
+   <div class="row flow"><button type="button" id="expand">Пересобрать с 9B</button><small id="planNote">Генерация не открывает вакансии. Все поля можно изменить.</small></div>
+   <label>Промпт для анализа каждой вакансии<textarea id="prompt" rows="5" maxlength="2400" placeholder="Модель составит промпт по задаче. Можно задать его вручную."></textarea></label>
+   <div class="grid">
+    <label>Должности для удалёнки по России<textarea id="remoteTerms" rows="3" maxlength="600"></textarea></label>
+    <label>Должности для работы в городе<textarea id="localTerms" rows="3" maxlength="600"></textarea></label>
+   </div>
+   <div class="row flow"><label for="scope">Где искать</label><select id="scope"><option value="name">Только в названии</option><option value="all">Во всех полях HH</option></select></div>
+   <small>Фразы через запятую, между ними OR. Формат и город передаются отдельными фильтрами.</small>
+   <details><summary>Посмотреть точные запросы и URL</summary><div id="preview"></div></details>
+ </section>
+ <section data-section="conditions" hidden>
+   <div class="row flow choices">
+    <label><input id="remote" type="checkbox">Удалённо</label><label><input id="onsite" type="checkbox">На месте</label>
+    <label><input id="hybrid" type="checkbox">Гибрид</label><label><input id="field" type="checkbox">Выезды</label>
+   </div>
+   <label><input id="exclusive" type="checkbox">Только удалёнка, исключить даже вакансии с выбором офиса</label>
+   <div class="grid">
+    <label>Город для очной работы<input id="city" required maxlength="60"></label>
+    <label>Код региона hh.ru<input id="area" inputmode="numeric" pattern="[1-9][0-9]*" required></label>
+    <label>Минимум удалённо, ₽/мес.<input id="minRemote" type="number" min="0" max="9999999" required></label>
+    <label>Минимум в городе, ₽/мес.<input id="minLocal" type="number" min="0" max="9999999" required></label>
+    <label>База дохода<select id="basis"><option value="net">На руки</option><option value="gross">До вычета налогов</option></select></label>
+    <label>Учёт зарплаты<select id="payPolicy"><option value="compare">Уточнить спорные вилки</option><option value="strict">Только подтверждённый минимум</option><option value="soft">Допускаю обсуждение суммы</option></select></label>
+    <label>Проходной балл<input id="score" type="number" min="0" max="100" required></label>
+    <label>Приоритет<select id="priority"><option value="balanced">Баланс · 55 / 25 / 20</option><option value="skills">Опыт · 70 / 20 / 10</option><option value="conditions">Условия · 45 / 40 / 15</option><option value="income">Доход · 45 / 15 / 40</option></select></label>
+   </div>
+   <small>Веса по порядку — опыт, условия, доход. Доход 0 снимает порог. Налоги и премии не пересчитываются.</small>
+   <div class="grid">
+    <label>Желательные навыки для 9B<input id="preferred" maxlength="550" placeholder="Linux, Docker, WireGuard"></label>
+    <label>График и смены для 9B<input id="schedule" maxlength="450" placeholder="Только 5/2, без ночных смен"></label>
+    <label>Все эти слова обязательны в тексте<input id="requiredTerms" maxlength="550" placeholder="Linux, VPN"></label>
+    <label>Исключить из названия<input id="excludeTitles" maxlength="550" placeholder="продажи, стажёр"></label>
+   </div>
+   <small>Строгие списки через запятую. Учитывается каждое слово или фраза целиком, без учёта регистра.</small>
+ </section>
+ <section data-section="profile" hidden>
+   <div class="row flow"><h3>Опыт и технологии</h3><span class="grow"></span><small id="factCount"></small></div>
+   <div class="row flow" id="factOptions"><small>Добавить подтверждённый навык</small></div>
+   <label>Сначала представление, затем по одному подтверждённому факту на строку<textarea id="profile" rows="13" maxlength="5200" placeholder="Первая строка — кто вы.&#10;Со второй строки перечислите свои навыки и результаты работы." required></textarea></label>
+   <div class="grid">
+    <label>Проекты и результаты для письма<textarea id="projects" rows="5" maxlength="1400" placeholder="По одному реальному кейсу на строку. Примеры направлений — VPS, сетевые сбои, боты поддержки, локальные LLM."></textarea></label>
+    <label>Личные ограничения для оценки<textarea id="limits" rows="5" maxlength="900" placeholder="Недопустимые смены, расстояние, командировки, готовность учиться. В письмо не попадут."></textarea></label>
+   </div>
+   <small>Общий профиль для всех шаблонов. Неподтверждённые навыки модель отмечает как пробелы.</small>
+ </section>
+ <section data-section="ollama" hidden>
+   <label>Локальная модель Ollama<select id="modelSelect" required></select></label>
+   <div class="row flow"><button type="button" id="refreshModels">Обновить список моделей</button><small id="modelStatus" role="status"></small></div>
+   <small>127.0.0.1:11434 · Профиль, промпт и описания обрабатываются на этом компьютере.</small>
+   <label>Шаблон сопроводительного письма<textarea id="intro" rows="8" required maxlength="1400"></textarea></label>
+   <small>Подстановки — {роль}, {компания}, {опыт}, {навыки}. Изменения действуют для новых разборов.</small>
+ </section>
+ <details id="templates"><summary>Сохранить свои настройки как шаблон</summary>
+   <div class="row flow"><input class="grow" id="templateName" maxlength="65" aria-label="Название шаблона" placeholder="Например, сети без ночных смен"><button type="button" id="saveTemplate">Сохранить шаблон</button><button id="removeTemplate" type="button" hidden>Удалить шаблон</button></div>
+   <small id="templateNote">В шаблон входят запрос, фильтры, письмо и лимит. Профиль и локальная модель общие.</small>
+ </details>
+ <p class="err" role="alert"></p>
+ <div class="bottom row flow"><small class="grow">Поиск запускается отдельно.</small><button type="button" class="close">Отмена</button><button type="submit" id="sessionPlan">Только в этой вкладке</button><button type="submit" class="primary" id="applyPlan">Применить план</button></div>
+</form></dialog>
+<dialog id="companyDialog"><form id="companyForm">
+ <div class="row"><h2>Исключённые работодатели</h2><span class="grow"></span><button type="button" class="quiet close" aria-label="Закрыть">×</button></div>
+ <label>Одно полное название на строку<textarea id="companyNames" rows="8" maxlength="16000" placeholder="Например, ООО «Название компании»"></textarea></label>
+ <small>Регистр, кавычки и лишние пробелы не учитываются. Чтобы вернуть компанию, удалите её строку и сохраните список.</small>
+ <small>Список действует для новых запусков и текущей подборки. История, избранное и письма сохраняются.</small>
+ <p class="err" role="alert"></p>
+ <div class="bottom row flow"><small id="companyCount" class="grow"></small><button type="button" class="close">Отмена</button><button class="primary" type="submit">Сохранить список</button></div>
+</form></dialog>
+<dialog id="reports">
+ <div class="row flow"><h2>История и отчёты</h2><span class="grow"></span><button class="quiet close" aria-label="Закрыть">×</button></div>
+ <div class="row flow"><select id="runList" class="grow" aria-label="Дата подбора"></select><button id="downloadReport">Сохранить HTML</button></div>
+ <div id="summary"></div>
+ <div id="leaders" hidden></div>
+ <div class="row flow"><select id="visitType" aria-label="Статус записи"><option value="match">Подходят</option><option value="new" id="newMatches" hidden>Новые совпадения</option><option value="review">Уточнить</option><option value="all">Все просмотры</option><option value="rejected">Отсеяны</option><option value="error">Ошибки</option><option value="pending">Не завершены</option><option value="skip">Пропуски</option><option value="page">Страницы поиска</option></select><input id="visitQuery" class="grow" type="search" placeholder="Название, компания, город, сумма или URL" aria-label="Поиск по истории"><label><input id="hasPay" type="checkbox">С зарплатой</label></div>
+ <div id="visits"></div>
+ <div class="bottom row"><small class="grow" id="pageInfo"></small><button id="backPage">Назад</button><button id="nextPage">Далее</button></div>
+ <p class="err" role="alert"></p>
+</dialog>
+<dialog id="paste"><form id="import">
+ <div class="row"><h2>Новый разбор</h2><span class="grow"></span><button type="button" class="close quiet" aria-label="Закрыть">×</button></div>
+ <label>Ссылка на первую вакансию, если есть<input id="url" inputmode="url" placeholder="https://hh.ru/vacancy/…"></label>
+ <label>Название, зарплата, формат и описание<textarea id="raw" rows="12" minlength="110" maxlength="30000000" placeholder="Для нескольких вакансий поставьте между ними строку из трёх дефисов. Ссылку можно указать в начале каждого блока." required></textarea></label>
+ <label>Файл с вакансиями<input type="file" id="jobFile" accept=".txt,text/plain"></label><label><input type="checkbox" id="useRun">Сохранить очередь и подготовить отчёт</label><small>До 1000 текстов за запуск. Для большой подборки можно выбрать локальный TXT с разделителем --- на отдельной строке. Личные данные и контакты не нужны.</small><p class="err"></p>
+ <div class="bottom row"><button class="primary">Анализировать локально</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
